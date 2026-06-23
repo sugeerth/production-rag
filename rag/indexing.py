@@ -17,6 +17,10 @@ import config
 from rag.ingestion import DocumentChunk
 from rag.embeddings import embed_texts
 
+# Standard Reciprocal Rank Fusion constant (dampens the influence of rank
+# position so high ranks don't dominate). See README "Hybrid search".
+RRF_K = 60
+
 _chroma_client = None
 _bm25_index = None
 _bm25_chunk_ids = []
@@ -192,8 +196,11 @@ def bm25_search(query: str, top_k: int = None) -> list[dict]:
     # Get top-k indices
     top_indices = np.argsort(scores)[::-1][:top_k]
 
-    # Filter to positive scores and collect IDs for batch fetch
-    max_score = max(scores) if max(scores) > 0 else 1.0
+    # Filter to positive scores and collect IDs for batch fetch.
+    # Normalize by the best score so BM25 scores land in (0, 1]; guard the
+    # all-zero case to avoid dividing by zero.
+    best_score = max(scores)
+    max_score = best_score if best_score > 0 else 1.0
     valid = [(idx, scores[idx] / max_score) for idx in top_indices if scores[idx] > 0]
 
     if not valid:
@@ -235,7 +242,6 @@ def hybrid_search(query_embedding: np.ndarray, query_text: str,
     bm25_results = bm25_future.result()
 
     # Reciprocal Rank Fusion
-    k_rrf = 60  # RRF constant
     scores = {}
     texts = {}
     metadatas = {}
@@ -243,7 +249,7 @@ def hybrid_search(query_embedding: np.ndarray, query_text: str,
 
     for rank, r in enumerate(vector_results):
         cid = r["chunk_id"]
-        scores[cid] = scores.get(cid, 0) + alpha * (1.0 / (k_rrf + rank + 1))
+        scores[cid] = scores.get(cid, 0) + alpha * (1.0 / (RRF_K + rank + 1))
         texts[cid] = r["text"]
         metadatas[cid] = r["metadata"]
         if r.get("embedding") is not None:
@@ -251,7 +257,7 @@ def hybrid_search(query_embedding: np.ndarray, query_text: str,
 
     for rank, r in enumerate(bm25_results):
         cid = r["chunk_id"]
-        scores[cid] = scores.get(cid, 0) + (1 - alpha) * (1.0 / (k_rrf + rank + 1))
+        scores[cid] = scores.get(cid, 0) + (1 - alpha) * (1.0 / (RRF_K + rank + 1))
         texts[cid] = r["text"]
         metadatas[cid] = r["metadata"]
         if cid not in embeddings and r.get("embedding") is not None:
