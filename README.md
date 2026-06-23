@@ -1,10 +1,10 @@
 # Production RAG
 
-> Production-grade Retrieval-Augmented Generation over your private documents — hybrid search, reranking, and traceable, cited answers.
+> Retrieval-Augmented Generation over your private documents — hybrid search, reranking, and traceable, cited answers.
 
 ## Overview
 
-A production-quality Retrieval-Augmented Generation system for answering natural-language questions over private documents. It combines hybrid BM25 + vector retrieval with cross-encoder-style reranking, and returns answers with inline citations and full traceability back to source chunks. Built for low-latency interactive use with hallucination guardrails and built-in evaluation and monitoring.
+A Retrieval-Augmented Generation system for answering natural-language questions over private documents. It combines hybrid BM25 + vector retrieval with embedding-similarity reranking, and returns answers with inline citations and full traceability back to source chunks. Runs locally (FastAPI + Ollama) with hallucination guardrails, query logging, and a monitoring dashboard.
 
 ## Features
 
@@ -165,7 +165,7 @@ Design a RAG system that answers user questions using a private corpus (internal
 **Reranking:**
 - Re-embed query and all candidates
 - Compute direct embedding similarity as rerank score
-- Combined score: `0.3 * original_score + 0.7 * rerank_score`
+- Combined score: `0.4 * original_score + 0.6 * rerank_score`
 - Select top-5 after reranking
 
 ### 5. Generation & Grounding (`rag/generation.py`)
