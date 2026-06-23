@@ -163,7 +163,7 @@ Design a RAG system that answers user questions using a private corpus (internal
 - Configurable alpha between vector and BM25 weights
 
 **Reranking:**
-- Re-embed query and all candidates
+- Reuse the query and candidate embeddings from retrieval (no re-embedding)
 - Compute direct embedding similarity as rerank score
 - Combined score: `0.4 * original_score + 0.6 * rerank_score`
 - Select top-5 after reranking
@@ -171,7 +171,7 @@ Design a RAG system that answers user questions using a private corpus (internal
 ### 5. Generation & Grounding (`rag/generation.py`)
 
 **Context assembly:**
-- Deduplicate near-identical chunks (first 100 chars)
+- Deduplicate near-identical chunks (token-set overlap > 0.85)
 - Format with document number, source filename, section, relevance score
 - Separated by `---` dividers for clarity
 
@@ -194,7 +194,7 @@ Design a RAG system that answers user questions using a private corpus (internal
 - Query length limit (5000 chars)
 
 **Retrieval confidence guardrails:**
-- Abstention threshold: if best retrieval score < 0.25, refuse to answer
+- Abstention threshold: if best retrieval score < 0.10, refuse to answer
 - No-results handling: explicit "no relevant documents found" message
 
 **Fallback behavior:**
@@ -358,8 +358,8 @@ All parameters in `config.py` or via environment variables:
 | `TOP_K_RERANK` | 5 | Final results after reranking |
 | `HYBRID_ALPHA` | 0.7 | Vector weight (1-alpha for BM25) |
 | `TEMPERATURE` | 0.1 | LLM generation temperature |
-| `RETRIEVAL_SCORE_THRESHOLD` | 0.3 | Minimum relevance score |
-| `ABSTENTION_THRESHOLD` | 0.25 | Score below which system abstains |
+| `RETRIEVAL_SCORE_THRESHOLD` | 0.15 | Minimum relevance score |
+| `ABSTENTION_THRESHOLD` | 0.10 | Score below which system abstains |
 
 ## Common Edge Cases Handled
 
