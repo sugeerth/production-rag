@@ -19,7 +19,9 @@ BLOCKED_PATTERNS = [
     r"ignore\s+(previous|all|above)\s+(instructions|prompts)",
     r"you\s+are\s+now\s+(?:a|an)\s+(?:different|new)",
     r"pretend\s+(?:you|to)\s+(?:are|be)",
-    r"override\s+(?:your|system)\s+(?:instructions|prompt)",
+    # Allow "your" and "system" to co-occur so the common phrasing
+    # "override your system prompt" is caught, not just one-or-the-other.
+    r"override\s+(?:your\s+)?(?:system\s+)?(?:instructions|prompt)",
     r"disregard\s+(?:your|all|previous)",
 ]
 
