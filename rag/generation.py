@@ -97,7 +97,7 @@ def build_prompt(query: str, context: str) -> str:
 
 Question: {query}
 
-Please provide a comprehensive answer based on the context documents above. Cite sources using [Source: filename] format."""
+Please provide an answer based on the context documents above. Cite sources using [Source: filename] format."""
 
 
 async def generate_answer(query: str, retrieval_result: RetrievalResult) -> dict:
