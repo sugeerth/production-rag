@@ -5,7 +5,7 @@ import re
 import httpx
 
 import config
-from rag.retrieval import RetrievalResult
+from rag.retrieval import RetrievalResult, effective_score
 from rag.guardrails import check_safety, SafetyResult
 
 # Pre-compiled citation extraction pattern
@@ -78,7 +78,7 @@ def assemble_context(retrieval_result: RetrievalResult) -> str:
 
         source = chunk.get("metadata", {}).get("source", "Unknown")
         chunk_idx = chunk.get("metadata", {}).get("chunk_index", "?")
-        score = chunk.get("combined_score", chunk.get("score", 0))
+        score = effective_score(chunk)
 
         context_parts.append(
             f"[Document {i+1} | Source: {source} | Section {chunk_idx} | Relevance: {score:.2f}]\n"
@@ -172,7 +172,7 @@ async def generate_answer(query: str, retrieval_result: RetrievalResult) -> dict
         sources.append({
             "source": meta.get("source", "Unknown"),
             "chunk_index": meta.get("chunk_index", 0),
-            "score": chunk.get("combined_score", chunk.get("score", 0)),
+            "score": effective_score(chunk),
             "preview": chunk["text"][:200] + "..." if len(chunk["text"]) > 200 else chunk["text"],
         })
 

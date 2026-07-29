@@ -7,7 +7,22 @@ import numpy as np
 
 import config
 from rag.embeddings import embed_query
-from rag.indexing import hybrid_search, vector_search
+from rag.indexing import hybrid_search
+
+# Reranking blends the candidate's original retrieval score with the fresh
+# embedding-similarity score. Weights favor the rerank score (see README).
+_RERANK_ORIGINAL_WEIGHT = 0.4
+_RERANK_SIMILARITY_WEIGHT = 0.6
+
+
+def effective_score(result: dict) -> float:
+    """Return a chunk's best available relevance score.
+
+    Prefers the post-rerank ``combined_score`` and falls back to the raw
+    retrieval ``score``. Centralizes a lookup that several stages share so the
+    fallback order stays consistent everywhere.
+    """
+    return result.get("combined_score", result.get("score", 0))
 
 
 @dataclass
@@ -72,7 +87,10 @@ def rerank_results(query_embedding: np.ndarray, results: list[dict],
         rerank_score = float(similarities[i])
         # Weighted combination: favor rerank score
         result["rerank_score"] = rerank_score
-        result["combined_score"] = 0.4 * original_score + 0.6 * rerank_score
+        result["combined_score"] = (
+            _RERANK_ORIGINAL_WEIGHT * original_score
+            + _RERANK_SIMILARITY_WEIGHT * rerank_score
+        )
 
     # Sort by combined score
     results.sort(key=lambda x: x["combined_score"], reverse=True)
@@ -109,7 +127,7 @@ def retrieve(query: str, top_k: int = None,
         ranked = candidates[:top_k_final]
 
     # Compute confidence
-    scores = [r.get("combined_score", r.get("score", 0)) for r in ranked]
+    scores = [effective_score(r) for r in ranked]
     top_score = max(scores) if scores else 0.0
     is_confident = top_score >= config.RETRIEVAL_SCORE_THRESHOLD
 
